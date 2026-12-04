@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time Trial Echo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="loginScreen" class="screen login-screen">
+    <section class="panel login-panel">
+      <div class="eyebrow">G0054 · RACING</div>
+      <h1>TIME TRIAL <span>ECHO</span></h1>
+      <p class="muted">Race your own past. Beat your best run.</p>
+      <form id="loginForm">
+        <label for="playerName">Racer name</label>
+        <input id="playerName" type="text" placeholder="Enter your name" maxlength="18" required />
+        <label for="playerPassword">Password</label>
+        <input id="playerPassword" type="password" placeholder="Enter any password" required />
+        <button class="primary-btn" type="submit">ENTER THE TRACK <span>→</span></button>
+      </form>
+      <p class="tiny">Demo login · Your details stay in this browser only.</p>
+    </section>
+  </main>
+
+  <main id="gameScreen" class="screen game-screen hidden">
+    <header class="topbar">
+      <div><div class="eyebrow">G0054 · RACING</div><h1>TIME TRIAL <span>ECHO</span></h1></div>
+      <div class="user-chip">RACER <strong id="racerLabel">PLAYER</strong></div>
+    </header>
+    <section class="game-layout">
+      <div class="track-wrap">
+        <canvas id="gameCanvas" width="900" height="560" aria-label="Time Trial Echo racing game"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <div class="eyebrow">READY, RACER?</div>
+            <h2 id="overlayTitle">Level 1: Warm-up</h2>
+            <p id="overlayText">Complete the track and your run will become an echo. Then race against it!</p>
+            <button id="startBtn" class="primary-btn">START RACE →</button>
+          </div>
+        </div>
+      </div>
+      <aside class="sidebar">
+        <div class="stat-grid">
+          <div class="stat"><span>LEVEL</span><strong id="levelStat">01</strong></div>
+          <div class="stat"><span>TIME</span><strong id="timeStat">00:00.0</strong></div>
+          <div class="stat"><span>BEST</span><strong id="bestStat">--:--.-</strong></div>
+          <div class="stat"><span>CHECKPOINTS</span><strong id="checkpointStat">0 / 3</strong></div>
+        </div>
+        <div class="echo-card">
+          <div class="echo-head"><span class="dot"></span> ECHO STATUS</div>
+          <strong id="echoStatus">NO RECORDING</strong>
+          <p id="echoHelp">Finish one run to create your ghost racer.</p>
+        </div>
+        <div class="controls-card">
+          <h3>CONTROLS</h3>
+          <p><kbd>W</kbd> / <kbd>↑</kbd> Accelerate</p>
+          <p><kbd>S</kbd> / <kbd>↓</kbd> Brake / reverse</p>
+          <p><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Steer</p>
+          <p><kbd>SPACE</kbd> Pause / resume</p>
+        </div>
+        <div class="button-stack">
+          <button id="restartBtn" class="secondary-btn">↻ RESTART RUN</button>
+          <button id="nextLevelBtn" class="secondary-btn hidden">NEXT LEVEL →</button>
+          <button id="logoutBtn" class="quiet-btn">LOG OUT</button>
+        </div>
+      </aside>
+    </section>
+    <footer>STAY ON THE TRACK · BEAT YOUR ECHO · SET A NEW RECORD</footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
