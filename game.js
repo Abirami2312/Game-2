@@ -13,7 +13,8 @@ const state = {
   car: { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 },
   elapsed: 0, lastStamp: 0, frames: [], ghost: [], checkpoints: 0,
   bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
-  storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false
+  storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false,
+  boost: 100, boostActive: false, lastBoost: 0
 };
 
 function loadProfile() {
@@ -64,7 +65,8 @@ function bindEvents() {
     state.running = false;
     showScreen('login');
   });
-  $('startBtn').addEventListener('click', startRun);
+  $('startBtn').addEventListener('click', () => state.paused ? resumeRun() : startRun());
+  $('pauseBtn').addEventListener('click', togglePause);
   $('restartBtn').addEventListener('click', () => state.finished || state.running || state.paused ? startRun() : showReady());
   $('nextLevelBtn').addEventListener('click', () => { state.level = 2; state.ghost = []; state.bestTimes[2] = null; updateHud(); showReady(); });
 }
@@ -87,6 +89,8 @@ function startRun() {
   state.car = { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 };
   state.elapsed = 0;
   state.frames = [];
+  state.boost = 100;
+  state.boostActive = false;
   state.checkpoints = 0;
   state.lastCheckpoint = -1;
   state.lapTimes = [];
@@ -102,6 +106,25 @@ function startRun() {
   requestAnimationFrame(loop);
 }
 
+function togglePause() {
+  if (!state.running && !state.paused) return;
+  if (state.paused) return resumeRun();
+  state.paused = true;
+  $('overlayTitle').textContent = 'RACE PAUSED';
+  $('overlayText').textContent = 'Take a breath. Your timer and echo will wait here.';
+  $('startBtn').textContent = 'RESUME RACE →';
+  $('overlay').classList.remove('hidden');
+  $('pauseBtn').textContent = '▶ RESUME';
+}
+
+function resumeRun() {
+  state.paused = false;
+  $('overlay').classList.add('hidden');
+  $('pauseBtn').textContent = 'Ⅱ PAUSE';
+  state.lastStamp = performance.now();
+  requestAnimationFrame(loop);
+}
+
 function updateHud() {
   $('levelStat').textContent = String(state.level).padStart(2, '0');
   $('timeStat').textContent = formatTime(state.level === 2 ? state.countdown : state.elapsed);
@@ -109,6 +132,7 @@ function updateHud() {
   $('checkpointStat').textContent = `${state.checkpoints} / 3`;
   $('recordStat').textContent = formatTime(state.bestTimes[state.level]);
   $('speedStat').textContent = `${Math.round(Math.abs(state.car.speed) * 0.72)} km/h`;
+  $('boostStat').textContent = `${Math.round(state.boost)}%`;
 }
 
 function loop(stamp) {
@@ -124,6 +148,12 @@ function loop(stamp) {
   if (accel) car.speed = Math.min(car.speed + CONFIG.car.acceleration * dt, CONFIG.car.maxSpeed);
   else car.speed *= Math.pow(0.985, dt * 60);
   if (brake) car.speed = Math.max(car.speed - CONFIG.car.braking * dt, -CONFIG.car.reverseSpeed);
+  const usingBoost = keys.shift && state.boost > 0 && car.speed > 20;
+  state.boostActive = usingBoost;
+  if (usingBoost) {
+    car.speed = Math.min(car.speed + 300 * dt, CONFIG.car.maxSpeed * 1.35);
+    state.boost = Math.max(0, state.boost - 32 * dt);
+  } else state.boost = Math.min(100, state.boost + 11 * dt);
   if (keys.a || keys.arrowleft) car.angle -= CONFIG.car.steering * dt * (0.35 + Math.abs(car.speed) / 180);
   if (keys.d || keys.arrowright) car.angle += CONFIG.car.steering * dt * (0.35 + Math.abs(car.speed) / 180);
   const nx = car.x + Math.cos(car.angle) * car.speed * dt;
@@ -168,10 +198,7 @@ function endRun(won) {
 window.addEventListener('keydown', event => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
   state.keys[event.key.toLowerCase()] = true;
-  if (event.code === 'Space' && state.running) {
-    state.paused = !state.paused;
-    if (!state.paused) { state.lastStamp = performance.now(); requestAnimationFrame(loop); }
-  }
+  if ((event.code === 'Space' || event.key.toLowerCase() === 'p') && !event.repeat) togglePause();
 });
 window.addEventListener('keyup', event => { state.keys[event.key.toLowerCase()] = false; });
 
