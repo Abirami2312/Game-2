@@ -16,7 +16,7 @@ const state = {
   bestTimes: { 1: null, 2: null }, keys: {}, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
   boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
-  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }
+  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }, distance: 0
 };
 
 function loadProfile() {
@@ -132,6 +132,7 @@ function startRun() {
   state.car = { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 };
   state.elapsed = 0;
   state.frames = [];
+  state.distance = 0;
   state.boost = 100;
   state.boostActive = false;
   state.keys = {};
@@ -185,6 +186,7 @@ function updateHud() {
   const echoFrame = state.ghost[Math.min(Math.floor(state.elapsed * 60), state.ghost.length - 1)];
   $('echoGapStat').textContent = echoFrame ? `${(Math.hypot(state.car.x - echoFrame.x, state.car.y - echoFrame.y) * 0.25).toFixed(1)} m` : 'NO ECHO';
   $('medalStat').textContent = state.medals[state.level] || '—';
+  $('distanceStat').textContent = `${Math.floor(state.distance)} m`;
   const finishApproach = state.checkpoints === 3 && Math.hypot(state.car.x - 450, state.car.y - 470) < 90 ? 0.8 : 0;
   const progress = state.finished && state.bestTimes[state.level] != null ? 100 : Math.min(100, Math.round((state.checkpoints + finishApproach) / 4 * 100));
   $('routeProgress').value = progress / 25;
@@ -237,6 +239,7 @@ function loop(stamp) {
   state.particles.forEach(p => { p.life -= dt; });
   state.particles = state.particles.filter(p => p.life > 0);
   trackCheckpoint(previousX, previousY, car.x, car.y);
+  state.distance += Math.hypot(car.x - previousX, car.y - previousY) * 0.25;
   state.frames.push({ x: car.x, y: car.y, angle: car.angle });
   updateHud(); draw();
   if (state.checkpoints === 3 && Math.hypot(car.x - 450, car.y - 470) < 44 && state.elapsed > 12) { endRun(true); return; }
