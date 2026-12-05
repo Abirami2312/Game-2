@@ -107,6 +107,8 @@ function updateHud() {
   $('timeStat').textContent = formatTime(state.level === 2 ? state.countdown : state.elapsed);
   $('bestStat').textContent = formatTime(state.bestTimes[state.level]);
   $('checkpointStat').textContent = `${state.checkpoints} / 3`;
+  $('recordStat').textContent = formatTime(state.bestTimes[state.level]);
+  $('speedStat').textContent = `${Math.round(Math.abs(state.car.speed) * 0.72)} km/h`;
 }
 
 function loop(stamp) {
