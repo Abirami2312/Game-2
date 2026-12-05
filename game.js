@@ -14,7 +14,8 @@ const state = {
   elapsed: 0, lastStamp: 0, frames: [], ghost: [], checkpoints: 0,
   bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false,
-  boost: 100, boostActive: false, lastBoost: 0
+  boost: 100, boostActive: false, lastBoost: 0, gateHitAt: -10,
+  particles: [], skidMarks: [], stageShift: 0, warning: ''
 };
 
 function loadProfile() {
@@ -159,6 +160,24 @@ function loop(stamp) {
   const nx = car.x + Math.cos(car.angle) * car.speed * dt;
   const ny = car.y + Math.sin(car.angle) * car.speed * dt;
   if (onTrack(nx, ny)) { car.x = nx; car.y = ny; } else car.speed *= 0.82;
+  state.stageShift += dt;
+  if (state.level === 2) {
+    const gateX = 450 + Math.sin(state.stageShift * 1.2) * 65;
+    if (Math.abs(car.x - gateX) < 18 && car.y > 215 && car.y < 340 && state.elapsed - state.gateHitAt > 0.7) {
+      state.gateHitAt = state.elapsed;
+      car.speed *= 0.58;
+      state.warning = 'GATE HIT · HOLD YOUR LINE';
+      state.particles.push({ x: car.x, y: car.y, life: 0.35, color: '#ff9c50' });
+    }
+  }
+  if (Math.abs(car.speed) > 120 && (keys.a || keys.d || keys.arrowleft || keys.arrowright)) {
+    state.skidMarks.push({ x: car.x, y: car.y, angle: car.angle, life: 1 });
+    if (state.skidMarks.length > 160) state.skidMarks.shift();
+  }
+  state.skidMarks.forEach(mark => { mark.life -= dt * 0.08; });
+  state.skidMarks = state.skidMarks.filter(mark => mark.life > 0);
+  state.particles.forEach(p => { p.life -= dt; });
+  state.particles = state.particles.filter(p => p.life > 0);
   trackCheckpoint();
   state.frames.push({ x: car.x, y: car.y, angle: car.angle });
   updateHud(); draw();
@@ -216,6 +235,11 @@ function draw() {
   ctx.strokeStyle = '#d8e0d8'; ctx.lineWidth = 4; ctx.setLineDash([15, 13]);
   ctx.beginPath(); ctx.ellipse(t.cx, t.cy, (t.rx + t.innerX) / 2, (t.ry + t.innerY) / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = '#43e0d0'; ctx.fillRect(424, 455, 52, 7);
+  state.skidMarks.forEach(mark => {
+    ctx.save(); ctx.translate(mark.x, mark.y); ctx.rotate(mark.angle);
+    ctx.globalAlpha = Math.min(0.26, mark.life); ctx.fillStyle = '#090d13';
+    ctx.fillRect(-11, -6, 4, 3); ctx.fillRect(-11, 3, 4, 3); ctx.restore();
+  });
   [[450, 75], [735, 280], [165, 280]].forEach(([x, y], index) => {
     ctx.fillStyle = index < state.checkpoints ? '#43e0d0' : '#ff9c50';
     ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
@@ -223,6 +247,18 @@ function draw() {
   if (state.ghost.length) {
     const frame = state.ghost[Math.min(Math.floor(state.elapsed * 60), state.ghost.length - 1)];
     if (frame) drawCar(frame.x, frame.y, frame.angle, '#43e0d0', 0.38);
+  }
+  if (state.level === 2) {
+    const gateX = 450 + Math.sin(state.stageShift * 1.2) * 65;
+    ctx.fillStyle = '#ff9c50'; ctx.globalAlpha = 0.7; ctx.fillRect(gateX - 8, 215, 16, 125); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff'; ctx.font = '10px Inter'; ctx.fillText('SHIFT GATE', gateX + 15, 210);
+  }
+  state.particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 10 * (1 - p.life), 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  });
+  if (state.warning && state.elapsed - state.gateHitAt < 0.75) {
+    ctx.fillStyle = '#ffb36c'; ctx.font = 'bold 12px Inter'; ctx.fillText(state.warning, 22, 50);
   }
   ctx.fillStyle = '#dce8e0'; ctx.font = '12px Inter';
   ctx.fillText(state.level === 1 ? 'LEVEL 01 · PRACTICE CIRCUIT' : 'LEVEL 02 · SHIFTING CIRCUIT', 22, 28);
