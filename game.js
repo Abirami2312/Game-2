@@ -12,8 +12,25 @@ const state = {
   playerName: 'RACER', level: 1, running: false, paused: false, finished: false,
   car: { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 },
   elapsed: 0, lastStamp: 0, frames: [], ghost: [], checkpoints: 0,
-  bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0
+  bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
+  storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false
 };
+
+function loadProfile() {
+  try {
+    const profile = JSON.parse(localStorage.getItem(state.storageKey) || '{}');
+    state.playerName = profile.playerName || state.playerName;
+    state.bestTimes = { ...state.bestTimes, ...(profile.bestTimes || {}) };
+    state.ghost = Array.isArray(profile.ghost) ? profile.ghost : [];
+    $('playerName').value = state.playerName;
+  } catch { /* A damaged or blocked save should never prevent a race. */ }
+}
+
+function saveProfile() {
+  try {
+    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost }));
+  } catch { $('echoHelp').textContent = 'Browser storage is unavailable; this session will not be saved.'; }
+}
 
 function formatTime(seconds) {
   if (seconds == null || !Number.isFinite(seconds)) return '--:--.-';
@@ -38,6 +55,7 @@ function bindEvents() {
   $('loginForm').addEventListener('submit', event => {
     event.preventDefault();
     state.playerName = $('playerName').value.trim() || 'RACER';
+    saveProfile();
     $('racerLabel').textContent = state.playerName.toUpperCase();
     showScreen('game');
     draw();
@@ -70,6 +88,8 @@ function startRun() {
   state.elapsed = 0;
   state.frames = [];
   state.checkpoints = 0;
+  state.lastCheckpoint = -1;
+  state.lapTimes = [];
   state.finished = false;
   state.running = true;
   state.paused = false;
@@ -107,9 +127,40 @@ function loop(stamp) {
   const nx = car.x + Math.cos(car.angle) * car.speed * dt;
   const ny = car.y + Math.sin(car.angle) * car.speed * dt;
   if (onTrack(nx, ny)) { car.x = nx; car.y = ny; } else car.speed *= 0.82;
+  trackCheckpoint();
   state.frames.push({ x: car.x, y: car.y, angle: car.angle });
   updateHud(); draw();
+  if (state.checkpoints === 3 && state.elapsed > 12) { endRun(true); return; }
+  if (state.elapsed >= 75 || (state.level === 2 && state.countdown <= 0)) { endRun(false); return; }
   requestAnimationFrame(loop);
+}
+
+function trackCheckpoint() {
+  const gates = [{ x: 450, y: 75 }, { x: 735, y: 280 }, { x: 165, y: 280 }];
+  const gate = gates[state.checkpoints];
+  if (gate && Math.hypot(state.car.x - gate.x, state.car.y - gate.y) < 34) state.checkpoints += 1;
+}
+
+function endRun(won) {
+  state.running = false;
+  state.finished = true;
+  if (won) {
+    if (state.bestTimes[state.level] == null || state.elapsed < state.bestTimes[state.level]) state.bestTimes[state.level] = state.elapsed;
+    state.ghost = state.frames.slice();
+    saveProfile();
+    $('echoStatus').textContent = 'ECHO RECORDED';
+    $('echoHelp').textContent = 'Your latest successful run is now your ghost.';
+    $('overlayTitle').textContent = 'TRACK COMPLETE!';
+    $('overlayText').textContent = `Finished in ${formatTime(state.elapsed)}. Restart to race against your echo.`;
+    $('startBtn').textContent = 'RACE THE ECHO →';
+    $('nextLevelBtn').classList.toggle('hidden', state.level !== 1);
+  } else {
+    $('overlayTitle').textContent = 'TIME EXPIRED';
+    $('overlayText').textContent = 'You ran out of time. Restart and try a cleaner racing line.';
+    $('startBtn').textContent = 'TRY AGAIN →';
+  }
+  $('overlay').classList.remove('hidden');
+  updateHud();
 }
 
 window.addEventListener('keydown', event => {
@@ -136,6 +187,14 @@ function draw() {
   ctx.strokeStyle = '#d8e0d8'; ctx.lineWidth = 4; ctx.setLineDash([15, 13]);
   ctx.beginPath(); ctx.ellipse(t.cx, t.cy, (t.rx + t.innerX) / 2, (t.ry + t.innerY) / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = '#43e0d0'; ctx.fillRect(424, 455, 52, 7);
+  [[450, 75], [735, 280], [165, 280]].forEach(([x, y], index) => {
+    ctx.fillStyle = index < state.checkpoints ? '#43e0d0' : '#ff9c50';
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+  });
+  if (state.ghost.length) {
+    const frame = state.ghost[Math.min(Math.floor(state.elapsed * 60), state.ghost.length - 1)];
+    if (frame) drawCar(frame.x, frame.y, frame.angle, '#43e0d0', 0.38);
+  }
   ctx.fillStyle = '#dce8e0'; ctx.font = '12px Inter';
   ctx.fillText(state.level === 1 ? 'LEVEL 01 · PRACTICE CIRCUIT' : 'LEVEL 02 · SHIFTING CIRCUIT', 22, 28);
   drawCar(state.car.x, state.car.y, state.car.angle, '#ff9c50', 1);
@@ -150,5 +209,6 @@ function drawCar(x, y, angle, color, alpha = 1) {
   ctx.restore();
 }
 
+loadProfile();
 bindEvents();
 showReady();
