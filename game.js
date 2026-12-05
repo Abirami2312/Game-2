@@ -13,10 +13,10 @@ const state = {
   playerName: 'RACER', level: 1, running: false, paused: false, finished: false,
   car: { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 },
   elapsed: 0, lastStamp: 0, frames: [], ghost: [], checkpoints: 0,
-  bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
+  bestTimes: { 1: null, 2: null }, keys: {}, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
   boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
-  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro'
+  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }
 };
 
 function loadProfile() {
@@ -26,6 +26,7 @@ function loadProfile() {
     state.bestTimes = { ...state.bestTimes, ...(profile.bestTimes || {}) };
     state.ghost = Array.isArray(profile.ghost) ? profile.ghost : [];
     state.levelUnlocked = Math.max(1, Math.min(2, Number(profile.levelUnlocked) || 1));
+    state.medals = { ...state.medals, ...(profile.medals || {}) };
     if (['#ff9c50', '#43e0d0', '#b88cff', '#ff5c7a'].includes(profile.carColor)) state.carColor = profile.carColor;
     if (['rookie', 'pro', 'legend'].includes(profile.difficulty)) state.difficulty = profile.difficulty;
     $('playerName').value = state.playerName;
@@ -36,7 +37,7 @@ function loadProfile() {
 
 function saveProfile() {
   try {
-    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked, carColor: state.carColor, difficulty: state.difficulty }));
+    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked, carColor: state.carColor, difficulty: state.difficulty, medals: state.medals }));
   } catch { $('echoHelp').textContent = 'Browser storage is unavailable; this session will not be saved.'; }
 }
 
@@ -245,13 +246,18 @@ function endRun(won) {
   if (won) {
     if (state.bestTimes[state.level] == null || state.elapsed < state.bestTimes[state.level]) state.bestTimes[state.level] = state.elapsed;
     state.ghost = state.frames.slice();
+    const goldAt = state.level === 1 ? 35 : 27;
+    const silverAt = state.level === 1 ? 48 : 34;
+    const medal = state.elapsed <= goldAt ? 'GOLD' : state.elapsed <= silverAt ? 'SILVER' : 'BRONZE';
+    const medalRank = { BRONZE: 1, SILVER: 2, GOLD: 3 };
+    if (!state.medals[state.level] || medalRank[medal] > medalRank[state.medals[state.level]]) state.medals[state.level] = medal;
     if (state.level === 1) state.levelUnlocked = 2;
     playTone(760, 0.25);
     saveProfile();
     $('echoStatus').textContent = 'ECHO RECORDED';
     $('echoHelp').textContent = 'Your latest successful run is now your ghost.';
     $('overlayTitle').textContent = 'TRACK COMPLETE!';
-    $('overlayText').textContent = `Finished in ${formatTime(state.elapsed)}. Restart to race against your echo.`;
+    $('overlayText').textContent = `${medal} MEDAL · ${formatTime(state.elapsed)}. Restart to race against your echo.`;
     $('startBtn').textContent = 'RACE THE ECHO →';
     $('nextLevelBtn').classList.toggle('hidden', state.level !== 1);
   } else {
