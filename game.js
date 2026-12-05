@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('gameCanvas');
 const ctx = canvas.getContext('2d');
 const screens = { login: $('loginScreen'), game: $('gameScreen') };
+let audioContext = null;
 
 const CONFIG = {
   width: 900, height: 560,
@@ -13,8 +14,8 @@ const state = {
   car: { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 },
   elapsed: 0, lastStamp: 0, frames: [], ghost: [], checkpoints: 0,
   bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
-  storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false,
-  boost: 100, boostActive: false, lastBoost: 0, gateHitAt: -10,
+  storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
+  boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
   particles: [], skidMarks: [], stageShift: 0, warning: ''
 };
 
@@ -24,14 +25,31 @@ function loadProfile() {
     state.playerName = profile.playerName || state.playerName;
     state.bestTimes = { ...state.bestTimes, ...(profile.bestTimes || {}) };
     state.ghost = Array.isArray(profile.ghost) ? profile.ghost : [];
+    state.levelUnlocked = Math.max(1, Math.min(2, Number(profile.levelUnlocked) || 1));
     $('playerName').value = state.playerName;
   } catch { /* A damaged or blocked save should never prevent a race. */ }
 }
 
 function saveProfile() {
   try {
-    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost }));
+    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked }));
   } catch { $('echoHelp').textContent = 'Browser storage is unavailable; this session will not be saved.'; }
+}
+
+function playTone(frequency, duration = 0.12, type = 'sine') {
+  if (!state.soundEnabled) return;
+  try {
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === 'suspended') audioContext.resume();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.045, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+    oscillator.connect(gain); gain.connect(audioContext.destination);
+    oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
+  } catch { state.soundEnabled = false; }
 }
 
 function formatTime(seconds) {
@@ -68,6 +86,12 @@ function bindEvents() {
   });
   $('startBtn').addEventListener('click', () => state.paused ? resumeRun() : startRun());
   $('pauseBtn').addEventListener('click', togglePause);
+  $('soundBtn').addEventListener('click', () => {
+    state.soundEnabled = !state.soundEnabled;
+    $('soundBtn').textContent = state.soundEnabled ? '♫ SOUND ON' : '♪ SOUND OFF';
+    $('soundBtn').setAttribute('aria-pressed', String(state.soundEnabled));
+    playTone(660);
+  });
   document.querySelectorAll('[data-drive]').forEach(button => {
     const key = button.dataset.drive;
     const press = event => { event.preventDefault(); state.keys[key] = true; button.classList.add('pressed'); };
@@ -79,7 +103,7 @@ function bindEvents() {
     button.addEventListener('pointerleave', event => { if (event.buttons === 0) release(event); });
   });
   $('restartBtn').addEventListener('click', () => state.finished || state.running || state.paused ? startRun() : showReady());
-  $('nextLevelBtn').addEventListener('click', () => { state.level = 2; state.ghost = []; state.bestTimes[2] = null; updateHud(); showReady(); });
+  $('nextLevelBtn').addEventListener('click', () => { state.level = 2; state.levelUnlocked = 2; saveProfile(); updateHud(); showReady(); });
 }
 
 function showReady() {
@@ -178,6 +202,7 @@ function loop(stamp) {
       car.speed *= 0.58;
       state.warning = 'GATE HIT · HOLD YOUR LINE';
       state.particles.push({ x: car.x, y: car.y, life: 0.35, color: '#ff9c50' });
+      playTone(115, 0.18, 'sawtooth');
     }
   }
   if (Math.abs(car.speed) > 120 && (keys.a || keys.d || keys.arrowleft || keys.arrowright)) {
@@ -199,7 +224,10 @@ function loop(stamp) {
 function trackCheckpoint() {
   const gates = [{ x: 165, y: 280 }, { x: 450, y: 75 }, { x: 735, y: 280 }];
   const gate = gates[state.checkpoints];
-  if (gate && Math.hypot(state.car.x - gate.x, state.car.y - gate.y) < 34) state.checkpoints += 1;
+  if (gate && Math.hypot(state.car.x - gate.x, state.car.y - gate.y) < 34) {
+    state.checkpoints += 1;
+    playTone(420 + state.checkpoints * 130, 0.09);
+  }
 }
 
 function endRun(won) {
@@ -208,6 +236,8 @@ function endRun(won) {
   if (won) {
     if (state.bestTimes[state.level] == null || state.elapsed < state.bestTimes[state.level]) state.bestTimes[state.level] = state.elapsed;
     state.ghost = state.frames.slice();
+    if (state.level === 1) state.levelUnlocked = 2;
+    playTone(760, 0.25);
     saveProfile();
     $('echoStatus').textContent = 'ECHO RECORDED';
     $('echoHelp').textContent = 'Your latest successful run is now your ghost.';
