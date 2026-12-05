@@ -68,6 +68,16 @@ function bindEvents() {
   });
   $('startBtn').addEventListener('click', () => state.paused ? resumeRun() : startRun());
   $('pauseBtn').addEventListener('click', togglePause);
+  document.querySelectorAll('[data-drive]').forEach(button => {
+    const key = button.dataset.drive;
+    const press = event => { event.preventDefault(); state.keys[key] = true; button.classList.add('pressed'); };
+    const release = event => { event.preventDefault(); state.keys[key] = false; button.classList.remove('pressed'); };
+    button.addEventListener('pointerdown', press);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    button.addEventListener('pointerleave', event => { if (event.buttons === 0) release(event); });
+  });
   $('restartBtn').addEventListener('click', () => state.finished || state.running || state.paused ? startRun() : showReady());
   $('nextLevelBtn').addEventListener('click', () => { state.level = 2; state.ghost = []; state.bestTimes[2] = null; updateHud(); showReady(); });
 }

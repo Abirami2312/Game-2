@@ -31,6 +31,12 @@
     <section class="game-layout">
       <div class="track-wrap">
         <canvas id="gameCanvas" width="900" height="560" aria-label="Time Trial Echo racing game"></canvas>
+        <div class="touch-controls" aria-label="Touch driving controls">
+          <button type="button" data-drive="arrowleft" aria-label="Steer left">◀</button>
+          <button type="button" data-drive="arrowdown" aria-label="Brake">▼</button>
+          <button type="button" data-drive="arrowup" aria-label="Accelerate">▲</button>
+          <button type="button" data-drive="arrowright" aria-label="Steer right">▶</button>
+        </div>
         <div id="overlay" class="overlay">
           <div class="overlay-card">
             <div class="eyebrow">READY, RACER?</div>
@@ -60,7 +66,8 @@
           <p><kbd>W</kbd> / <kbd>↑</kbd> Accelerate</p>
           <p><kbd>S</kbd> / <kbd>↓</kbd> Brake / reverse</p>
           <p><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Steer</p>
-          <p><kbd>SPACE</kbd> Pause / resume</p>
+          <p><kbd>SPACE</kbd> / <kbd>P</kbd> Pause / resume</p>
+          <p><kbd>SHIFT</kbd> Nitro boost</p>
         </div>
         <div class="button-stack">
           <button id="pauseBtn" class="secondary-btn" type="button">Ⅱ PAUSE</button>
