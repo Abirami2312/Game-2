@@ -290,6 +290,11 @@ window.addEventListener('keydown', event => {
   if ((event.code === 'Space' || event.key.toLowerCase() === 'p') && !event.repeat) togglePause();
 });
 window.addEventListener('keyup', event => { state.keys[event.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => {
+  state.keys = {};
+  document.querySelectorAll('.touch-controls button').forEach(button => button.classList.remove('pressed'));
+  if (state.running && !state.paused) togglePause();
+});
 
 function draw() {
   ctx.clearRect(0, 0, CONFIG.width, CONFIG.height);
