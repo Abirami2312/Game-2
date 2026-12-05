@@ -181,13 +181,13 @@ function loop(stamp) {
   trackCheckpoint();
   state.frames.push({ x: car.x, y: car.y, angle: car.angle });
   updateHud(); draw();
-  if (state.checkpoints === 3 && state.elapsed > 12) { endRun(true); return; }
+  if (state.checkpoints === 3 && Math.hypot(car.x - 450, car.y - 470) < 44 && state.elapsed > 12) { endRun(true); return; }
   if (state.elapsed >= 75 || (state.level === 2 && state.countdown <= 0)) { endRun(false); return; }
   requestAnimationFrame(loop);
 }
 
 function trackCheckpoint() {
-  const gates = [{ x: 450, y: 75 }, { x: 735, y: 280 }, { x: 165, y: 280 }];
+  const gates = [{ x: 165, y: 280 }, { x: 450, y: 75 }, { x: 735, y: 280 }];
   const gate = gates[state.checkpoints];
   if (gate && Math.hypot(state.car.x - gate.x, state.car.y - gate.y) < 34) state.checkpoints += 1;
 }
@@ -240,7 +240,7 @@ function draw() {
     ctx.globalAlpha = Math.min(0.26, mark.life); ctx.fillStyle = '#090d13';
     ctx.fillRect(-11, -6, 4, 3); ctx.fillRect(-11, 3, 4, 3); ctx.restore();
   });
-  [[450, 75], [735, 280], [165, 280]].forEach(([x, y], index) => {
+  [[165, 280], [450, 75], [735, 280]].forEach(([x, y], index) => {
     ctx.fillStyle = index < state.checkpoints ? '#43e0d0' : '#ff9c50';
     ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
   });
