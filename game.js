@@ -179,6 +179,10 @@ function updateHud() {
   const echoFrame = state.ghost[Math.min(Math.floor(state.elapsed * 60), state.ghost.length - 1)];
   $('echoGapStat').textContent = echoFrame ? `${(Math.hypot(state.car.x - echoFrame.x, state.car.y - echoFrame.y) * 0.25).toFixed(1)} m` : 'NO ECHO';
   $('medalStat').textContent = state.medals[state.level] || '—';
+  const finishApproach = state.checkpoints === 3 && Math.hypot(state.car.x - 450, state.car.y - 470) < 90 ? 0.8 : 0;
+  const progress = state.finished && state.bestTimes[state.level] != null ? 100 : Math.min(100, Math.round((state.checkpoints + finishApproach) / 4 * 100));
+  $('routeProgress').value = progress / 25;
+  $('routePercent').textContent = `${progress}%`;
 }
 
 function loop(stamp) {
