@@ -178,6 +178,7 @@ function updateHud() {
   $('boostStat').textContent = `${Math.round(state.boost)}%`;
   const echoFrame = state.ghost[Math.min(Math.floor(state.elapsed * 60), state.ghost.length - 1)];
   $('echoGapStat').textContent = echoFrame ? `${(Math.hypot(state.car.x - echoFrame.x, state.car.y - echoFrame.y) * 0.25).toFixed(1)} m` : 'NO ECHO';
+  $('medalStat').textContent = state.medals[state.level] || '—';
 }
 
 function loop(stamp) {
