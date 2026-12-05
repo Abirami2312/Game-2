@@ -62,7 +62,7 @@
       <aside class="sidebar">
         <div class="stat-grid">
           <div class="stat"><span>LEVEL</span><strong id="levelStat">01</strong></div>
-          <div class="stat"><span>TIME</span><strong id="timeStat">00:00.0</strong></div>
+          <div class="stat"><span>TIME</span><strong id="timeStat" aria-live="off">00:00.0</strong></div>
           <div class="stat"><span>BEST</span><strong id="bestStat">--:--.-</strong></div>
           <div class="stat"><span>CHECKPOINTS</span><strong id="checkpointStat">0 / 3</strong></div>
           <div class="stat"><span>SPEED</span><strong id="speedStat">0 km/h</strong></div>
@@ -73,7 +73,7 @@
         </div>
         <div class="echo-card">
           <div class="echo-head"><span class="dot"></span> ECHO STATUS</div>
-          <strong id="echoStatus">NO RECORDING</strong>
+          <strong id="echoStatus" aria-live="polite">NO RECORDING</strong>
           <p id="echoHelp">Finish one run to create your ghost racer.</p>
         </div>
         <div class="route-card"><div><span>ROUTE PROGRESS</span><strong id="routePercent">0%</strong></div><progress id="routeProgress" max="4" value="0" aria-label="Route completion"></progress></div>
