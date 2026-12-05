@@ -16,7 +16,7 @@ const state = {
   bestTimes: { 1: null, 2: null }, keys: {}, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
   boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
-  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }, distance: 0
+  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }, distance: 0, rafId: 0
 };
 
 function loadProfile() {
@@ -89,6 +89,8 @@ function bindEvents() {
   $('carColor').addEventListener('change', event => { state.carColor = event.target.value; saveProfile(); draw(); });
   $('difficulty').addEventListener('change', event => { state.difficulty = event.target.value; saveProfile(); });
   $('logoutBtn').addEventListener('click', () => {
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = 0;
     state.running = false;
     showScreen('login');
   });
@@ -129,6 +131,8 @@ function showReady() {
 }
 
 function startRun() {
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  state.rafId = 0;
   state.car = { x: 450, y: 470, angle: -Math.PI / 2, speed: 0 };
   state.elapsed = 0;
   state.frames = [];
@@ -153,13 +157,15 @@ function startRun() {
   $('echoStatus').textContent = state.ghost.length ? 'ECHO ACTIVE' : 'RECORDING RUN';
   $('echoHelp').textContent = state.ghost.length ? 'A translucent car shows your previous run.' : 'This run is being recorded.';
   updateHud();
-  requestAnimationFrame(loop);
+  scheduleLoop();
 }
 
 function togglePause() {
   if (!state.running && !state.paused) return;
   if (state.paused) return resumeRun();
   state.paused = true;
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  state.rafId = 0;
   $('overlayTitle').textContent = 'RACE PAUSED';
   $('overlayText').textContent = 'Take a breath. Your timer and echo will wait here.';
   $('startBtn').textContent = 'RESUME RACE →';
@@ -172,8 +178,10 @@ function resumeRun() {
   $('overlay').classList.add('hidden');
   $('pauseBtn').textContent = 'Ⅱ PAUSE';
   state.lastStamp = performance.now();
-  requestAnimationFrame(loop);
+  scheduleLoop();
 }
+
+function scheduleLoop() { state.rafId = requestAnimationFrame(loop); }
 
 function updateHud() {
   $('levelStat').textContent = String(state.level).padStart(2, '0');
@@ -194,6 +202,7 @@ function updateHud() {
 }
 
 function loop(stamp) {
+  state.rafId = 0;
   if (!state.running || state.paused) return;
   const dt = Math.min((stamp - state.lastStamp) / 1000, 0.035);
   state.lastStamp = stamp;
@@ -244,7 +253,7 @@ function loop(stamp) {
   updateHud(); draw();
   if (state.checkpoints === 3 && Math.hypot(car.x - 450, car.y - 470) < 44 && state.elapsed > 12) { endRun(true); return; }
   if (state.level === 1 && state.elapsed >= state.countdown || state.level === 2 && state.countdown <= 0) { endRun(false); return; }
-  requestAnimationFrame(loop);
+  scheduleLoop();
 }
 
 function trackCheckpoint(x1, y1, x2, y2) {
@@ -265,6 +274,8 @@ function distanceToSegment(px, py, x1, y1, x2, y2) {
 }
 
 function endRun(won) {
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  state.rafId = 0;
   state.running = false;
   state.finished = true;
   if (won) {
