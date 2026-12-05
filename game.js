@@ -16,7 +16,7 @@ const state = {
   bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
   boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
-  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50'
+  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro'
 };
 
 function loadProfile() {
@@ -27,14 +27,16 @@ function loadProfile() {
     state.ghost = Array.isArray(profile.ghost) ? profile.ghost : [];
     state.levelUnlocked = Math.max(1, Math.min(2, Number(profile.levelUnlocked) || 1));
     if (['#ff9c50', '#43e0d0', '#b88cff', '#ff5c7a'].includes(profile.carColor)) state.carColor = profile.carColor;
+    if (['rookie', 'pro', 'legend'].includes(profile.difficulty)) state.difficulty = profile.difficulty;
     $('playerName').value = state.playerName;
     $('carColor').value = state.carColor;
+    $('difficulty').value = state.difficulty;
   } catch { /* A damaged or blocked save should never prevent a race. */ }
 }
 
 function saveProfile() {
   try {
-    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked, carColor: state.carColor }));
+    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked, carColor: state.carColor, difficulty: state.difficulty }));
   } catch { $('echoHelp').textContent = 'Browser storage is unavailable; this session will not be saved.'; }
 }
 
@@ -83,6 +85,7 @@ function bindEvents() {
     draw();
   });
   $('carColor').addEventListener('change', event => { state.carColor = event.target.value; saveProfile(); draw(); });
+  $('difficulty').addEventListener('change', event => { state.difficulty = event.target.value; saveProfile(); });
   $('logoutBtn').addEventListener('click', () => {
     state.running = false;
     showScreen('login');
@@ -135,7 +138,8 @@ function startRun() {
   state.finished = false;
   state.running = true;
   state.paused = false;
-  state.countdown = state.level === 2 ? 38 : 75;
+  const baseTime = state.difficulty === 'rookie' ? 105 : state.difficulty === 'legend' ? 52 : 75;
+  state.countdown = state.level === 2 ? Math.round(baseTime * 0.66) : baseTime;
   state.lastStamp = performance.now();
   $('overlay').classList.add('hidden');
   $('echoStatus').textContent = state.ghost.length ? 'ECHO ACTIVE' : 'RECORDING RUN';
@@ -220,7 +224,7 @@ function loop(stamp) {
   state.frames.push({ x: car.x, y: car.y, angle: car.angle });
   updateHud(); draw();
   if (state.checkpoints === 3 && Math.hypot(car.x - 450, car.y - 470) < 44 && state.elapsed > 12) { endRun(true); return; }
-  if (state.elapsed >= 75 || (state.level === 2 && state.countdown <= 0)) { endRun(false); return; }
+  if (state.level === 1 && state.elapsed >= state.countdown || state.level === 2 && state.countdown <= 0) { endRun(false); return; }
   requestAnimationFrame(loop);
 }
 
