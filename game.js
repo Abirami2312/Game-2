@@ -16,7 +16,7 @@ const state = {
   bestTimes: { 1: null, 2: null }, keys: {}, stageShift: 0, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
   boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
-  particles: [], skidMarks: [], stageShift: 0, warning: ''
+  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50'
 };
 
 function loadProfile() {
@@ -26,13 +26,15 @@ function loadProfile() {
     state.bestTimes = { ...state.bestTimes, ...(profile.bestTimes || {}) };
     state.ghost = Array.isArray(profile.ghost) ? profile.ghost : [];
     state.levelUnlocked = Math.max(1, Math.min(2, Number(profile.levelUnlocked) || 1));
+    if (['#ff9c50', '#43e0d0', '#b88cff', '#ff5c7a'].includes(profile.carColor)) state.carColor = profile.carColor;
     $('playerName').value = state.playerName;
+    $('carColor').value = state.carColor;
   } catch { /* A damaged or blocked save should never prevent a race. */ }
 }
 
 function saveProfile() {
   try {
-    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked }));
+    localStorage.setItem(state.storageKey, JSON.stringify({ playerName: state.playerName, bestTimes: state.bestTimes, ghost: state.ghost, levelUnlocked: state.levelUnlocked, carColor: state.carColor }));
   } catch { $('echoHelp').textContent = 'Browser storage is unavailable; this session will not be saved.'; }
 }
 
@@ -80,6 +82,7 @@ function bindEvents() {
     showScreen('game');
     draw();
   });
+  $('carColor').addEventListener('change', event => { state.carColor = event.target.value; saveProfile(); draw(); });
   $('logoutBtn').addEventListener('click', () => {
     state.running = false;
     showScreen('login');
@@ -302,7 +305,7 @@ function draw() {
   }
   ctx.fillStyle = '#dce8e0'; ctx.font = '12px Inter';
   ctx.fillText(state.level === 1 ? 'LEVEL 01 · PRACTICE CIRCUIT' : 'LEVEL 02 · SHIFTING CIRCUIT', 22, 28);
-  drawCar(state.car.x, state.car.y, state.car.angle, '#ff9c50', 1);
+  drawCar(state.car.x, state.car.y, state.car.angle, state.carColor, 1);
 }
 
 function drawCar(x, y, angle, color, alpha = 1) {
