@@ -16,7 +16,7 @@ const state = {
   bestTimes: { 1: null, 2: null }, keys: {}, countdown: 0,
   storageKey: 'time-trial-echo-v1', lapTimes: [], lastCheckpoint: -1, offTrack: false, levelUnlocked: 1,
   boost: 100, boostActive: false, soundEnabled: false, gateHitAt: -10,
-  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }, distance: 0, rafId: 0
+  particles: [], skidMarks: [], stageShift: 0, warning: '', carColor: '#ff9c50', difficulty: 'pro', medals: { 1: '', 2: '' }, distance: 0, rafId: 0, startLights: 0
 };
 
 function loadProfile() {
@@ -163,6 +163,7 @@ function startRun() {
   const baseTime = state.difficulty === 'rookie' ? 105 : state.difficulty === 'legend' ? 52 : 75;
   state.countdown = state.level === 2 ? Math.round(baseTime * 0.66) : baseTime;
   state.lastStamp = performance.now();
+  state.startLights = 3.2;
   $('overlay').classList.add('hidden');
   $('echoStatus').textContent = state.ghost.length ? 'ECHO ACTIVE' : 'RECORDING RUN';
   $('echoHelp').textContent = state.ghost.length ? 'A translucent car shows your previous run.' : 'This run is being recorded.';
@@ -216,6 +217,13 @@ function loop(stamp) {
   if (!state.running || state.paused) return;
   const dt = Math.min((stamp - state.lastStamp) / 1000, 0.035);
   state.lastStamp = stamp;
+  if (state.startLights > 0) {
+    state.startLights = Math.max(0, state.startLights - dt);
+    draw();
+    if (state.startLights === 0) state.lastStamp = stamp;
+    scheduleLoop();
+    return;
+  }
   state.elapsed += dt;
   if (state.level === 2) state.countdown -= dt;
   const keys = state.keys;
@@ -249,6 +257,17 @@ function loop(stamp) {
       state.particles.push({ x: car.x, y: car.y, life: 0.35, color: '#ff9c50' });
       playTone(115, 0.18, 'sawtooth');
     }
+  }
+  if (state.startLights > 0) {
+    const lit = Math.ceil(state.startLights);
+    ctx.fillStyle = '#081019dd'; ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 22px Inter'; ctx.fillText('GET READY', CONFIG.width / 2, 210);
+    for (let index = 0; index < 3; index += 1) {
+      ctx.beginPath(); ctx.arc(CONFIG.width / 2 + (index - 1) * 58, 275, 20, 0, Math.PI * 2);
+      ctx.fillStyle = index >= 3 - lit ? '#ff9c50' : '#42505c'; ctx.fill();
+    }
+    ctx.fillStyle = '#43e0d0'; ctx.font = '900 48px "Barlow Condensed"'; ctx.fillText(lit === 0 ? 'GO!' : String(lit), CONFIG.width / 2, 365);
+    ctx.textAlign = 'start';
   }
   if (Math.abs(car.speed) > 120 && (keys.a || keys.d || keys.arrowleft || keys.arrowright)) {
     state.skidMarks.push({ x: car.x, y: car.y, angle: car.angle, life: 1 });
