@@ -210,6 +210,7 @@ function loop(stamp) {
   if (state.level === 2) state.countdown -= dt;
   const keys = state.keys;
   const car = state.car;
+  const paceFactor = state.difficulty === 'rookie' ? 0.82 : state.difficulty === 'legend' ? 1.25 : 1;
   const accel = keys.w || keys.arrowup;
   const brake = keys.s || keys.arrowdown;
   if (accel) car.speed = Math.min(car.speed + CONFIG.car.acceleration * dt, CONFIG.car.maxSpeed);
@@ -228,12 +229,12 @@ function loop(stamp) {
   const nx = car.x + Math.cos(car.angle) * car.speed * dt;
   const ny = car.y + Math.sin(car.angle) * car.speed * dt;
   if (onTrack(nx, ny)) { car.x = nx; car.y = ny; } else car.speed *= 0.82;
-  state.stageShift += dt;
+  state.stageShift += dt * paceFactor;
   if (state.level === 2) {
     const gateX = 450 + Math.sin(state.stageShift * 1.2) * 65;
     if (Math.abs(car.x - gateX) < 18 && car.y > 215 && car.y < 340 && state.elapsed - state.gateHitAt > 0.7) {
       state.gateHitAt = state.elapsed;
-      car.speed *= 0.58;
+      car.speed *= state.difficulty === 'rookie' ? 0.72 : state.difficulty === 'legend' ? 0.48 : 0.58;
       state.warning = 'GATE HIT · HOLD YOUR LINE';
       state.particles.push({ x: car.x, y: car.y, life: 0.35, color: '#ff9c50' });
       playTone(115, 0.18, 'sawtooth');
