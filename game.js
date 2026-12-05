@@ -202,6 +202,8 @@ function loop(stamp) {
   } else state.boost = Math.min(100, state.boost + 11 * dt);
   if (keys.a || keys.arrowleft) car.angle -= CONFIG.car.steering * dt * (0.35 + Math.abs(car.speed) / 180);
   if (keys.d || keys.arrowright) car.angle += CONFIG.car.steering * dt * (0.35 + Math.abs(car.speed) / 180);
+  const previousX = car.x;
+  const previousY = car.y;
   const nx = car.x + Math.cos(car.angle) * car.speed * dt;
   const ny = car.y + Math.sin(car.angle) * car.speed * dt;
   if (onTrack(nx, ny)) { car.x = nx; car.y = ny; } else car.speed *= 0.82;
@@ -224,7 +226,7 @@ function loop(stamp) {
   state.skidMarks = state.skidMarks.filter(mark => mark.life > 0);
   state.particles.forEach(p => { p.life -= dt; });
   state.particles = state.particles.filter(p => p.life > 0);
-  trackCheckpoint();
+  trackCheckpoint(previousX, previousY, car.x, car.y);
   state.frames.push({ x: car.x, y: car.y, angle: car.angle });
   updateHud(); draw();
   if (state.checkpoints === 3 && Math.hypot(car.x - 450, car.y - 470) < 44 && state.elapsed > 12) { endRun(true); return; }
@@ -232,13 +234,21 @@ function loop(stamp) {
   requestAnimationFrame(loop);
 }
 
-function trackCheckpoint() {
+function trackCheckpoint(x1, y1, x2, y2) {
   const gates = [{ x: 165, y: 280 }, { x: 450, y: 75 }, { x: 735, y: 280 }];
   const gate = gates[state.checkpoints];
-  if (gate && Math.hypot(state.car.x - gate.x, state.car.y - gate.y) < 34) {
+  if (gate && distanceToSegment(gate.x, gate.y, x1, y1, x2, y2) < 34) {
     state.checkpoints += 1;
     playTone(420 + state.checkpoints * 130, 0.09);
   }
+}
+
+function distanceToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lengthSq = dx * dx + dy * dy;
+  const amount = lengthSq ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lengthSq)) : 0;
+  return Math.hypot(px - (x1 + amount * dx), py - (y1 + amount * dy));
 }
 
 function endRun(won) {
