@@ -1,29 +1,27 @@
-# Time Trial Echo — G0054
+# Time Trial Echo
 
-A 2D browser racing game built with HTML, CSS and vanilla JavaScript.
+A 2D time-trial racing game built with HTML, CSS, and vanilla JavaScript. Race a shifting circuit, record a ghost run, then try to beat your own line.
 
-## Run the game
-1. Extract `time-trial-echo.zip`.
-2. Open `index.html` in Chrome, Edge or Firefox.
-3. Enter any racer name and password on the demo login screen.
-4. Press **Start Race**.
+## Play
 
-No server, database, package installation or API key is required.
+Open `index.html` in a modern browser. Enter any racer name and password; this is a local demo screen and does not create an account. No server or package installation is needed.
 
-## Gameplay
-- **Level 1 — Warm-up:** Learn the controls on a low-hazard circuit.
-- **Level 2 — Shifting Circuit:** A moving gate and a shorter countdown add difficulty.
-- Your successful run is recorded as a translucent cyan ghost.
-- Restart to race against the recorded echo.
-- Complete all three checkpoints to win.
+## Game features
+
+- Two circuits, including a moving gate hazard on the second course.
+- Three ordered checkpoints and a finish line to complete each run.
+- A recorded ghost, personal bests, unlocked level, paint choice, difficulty, and medals saved in this browser.
+- Nitro boost, optional sound cues, tire marks, distance and echo-gap telemetry.
+- Rookie, Pro, and Legend timer settings.
+- Keyboard and touch controls, with pause-on-focus-loss support.
 
 ## Controls
-- W / Up Arrow: Accelerate
-- S / Down Arrow: Brake / reverse
-- A / Left Arrow: Steer left
-- D / Right Arrow: Steer right
-- Space: Pause / resume
 
-## Notes
-The login is a front-end demo gate only. It accepts any non-empty name and password and does not provide real account authentication or store passwords. Best times and the echo are kept for the current game session.
-"# Game-2" 
+- **W / Up Arrow:** accelerate
+- **S / Down Arrow:** brake or reverse
+- **A / Left Arrow** and **D / Right Arrow:** steer
+- **Shift:** use nitro
+- **Space / P:** pause or resume
+- On narrow screens, use the on-screen arrow buttons.
+
+The demo password is not stored. Game records are saved with `localStorage` on this device and browser.
