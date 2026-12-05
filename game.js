@@ -114,6 +114,15 @@ function bindEvents() {
   });
   $('restartBtn').addEventListener('click', () => state.finished || state.running || state.paused ? startRun() : showReady());
   $('nextLevelBtn').addEventListener('click', () => { state.level = 2; state.levelUnlocked = 2; saveProfile(); updateHud(); showReady(); });
+  $('shareBtn').addEventListener('click', async () => {
+    const result = `Time Trial Echo · Level ${state.level} · ${formatTime(state.elapsed)} · ${state.medals[state.level]} medal`;
+    try {
+      await navigator.clipboard.writeText(result);
+      $('shareBtn').textContent = 'RESULT COPIED';
+    } catch {
+      $('shareBtn').textContent = 'COPY UNAVAILABLE';
+    }
+  });
 }
 
 function showReady() {
@@ -127,6 +136,7 @@ function showReady() {
     : 'The track shifts and the countdown is shorter. Beat your recorded echo before time runs out.';
   $('startBtn').textContent = 'START RACE →';
   $('nextLevelBtn').classList.add('hidden');
+  $('shareBtn').classList.add('hidden');
   draw();
 }
 
@@ -296,6 +306,7 @@ function endRun(won) {
     $('overlayText').textContent = `${medal} MEDAL · ${formatTime(state.elapsed)}. Restart to race against your echo.`;
     $('startBtn').textContent = 'RACE THE ECHO →';
     $('nextLevelBtn').classList.toggle('hidden', state.level !== 1);
+    $('shareBtn').classList.remove('hidden');
   } else {
     $('overlayTitle').textContent = 'TIME EXPIRED';
     $('overlayText').textContent = 'You ran out of time. Restart and try a cleaner racing line.';
