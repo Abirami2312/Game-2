@@ -83,6 +83,7 @@ function bindEvents() {
     saveProfile();
     $('racerLabel').textContent = state.playerName.toUpperCase();
     showScreen('game');
+    showReady();
     draw();
   });
   $('carColor').addEventListener('change', event => { state.carColor = event.target.value; saveProfile(); draw(); });
@@ -133,6 +134,11 @@ function startRun() {
   state.frames = [];
   state.boost = 100;
   state.boostActive = false;
+  state.keys = {};
+  state.skidMarks = [];
+  state.particles = [];
+  state.gateHitAt = -10;
+  state.warning = '';
   state.checkpoints = 0;
   state.lastCheckpoint = -1;
   state.lapTimes = [];
