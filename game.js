@@ -388,7 +388,18 @@ function draw() {
   }
   ctx.fillStyle = '#dce8e0'; ctx.font = '12px Inter';
   ctx.fillText(state.level === 1 ? 'LEVEL 01 · PRACTICE CIRCUIT' : 'LEVEL 02 · SHIFTING CIRCUIT', 22, 28);
+  if (state.boostActive) drawBoostFlame();
   drawCar(state.car.x, state.car.y, state.car.angle, state.carColor, 1);
+}
+
+function drawBoostFlame() {
+  ctx.save(); ctx.translate(state.car.x, state.car.y); ctx.rotate(state.car.angle);
+  const flicker = 13 + Math.sin(performance.now() / 36) * 5;
+  ctx.globalAlpha = 0.85; ctx.fillStyle = '#43e0d0';
+  ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-14 - flicker, 0); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffcf70';
+  ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-14 - flicker * 0.58, 0); ctx.lineTo(-14, 2); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
 
 function drawCar(x, y, angle, color, alpha = 1) {
